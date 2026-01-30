@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic-Tac-Toe Game</title>
+  <style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        padding: 40px;
+        max-width: 800px;
+        width: 100%;
+    }
+
+    h1 {
+        color: #333;
+        text-align: center;
+        margin-bottom: 30px;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .game-section {
+        margin-bottom: 30px;
+    }
+
+    .game-board {
+        display: grid;
+        grid-template-columns: repeat(3, 100px);
+        grid-gap: 10px;
+        margin: 20px auto;
+        justify-content: center;
+    }
+
+    .cell {
+        width: 100px;
+        height: 100px;
+        background: white;
+        border: 3px solid #ddd;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 36px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s;
+        user-select: none;
+    }
+
+    .cell:hover {
+        background: #f0f4ff;
+        border-color: #667eea;
+        transform: scale(1.05);
+    }
+
+    .cell.x {
+        color: #f56565;
+    }
+
+    .cell.o {
+        color: #4299e1;
+    }
+
+    .cell.disabled {
+        cursor: not-allowed;
+        opacity: 0.7;
+    }
+
+    .controls {
+        text-align: center;
+        margin-top: 30px;
+    }
+
+    button {
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s;
+        margin: 0 10px;
+    }
+
+    button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+    }
+
+    button:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .status {
+        text-align: center;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        margin: 20px 0;
+        font-weight: bold;
+        min-height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .status.win {
+        background: #c6f6d5;
+        color: #22543d;
+    }
+
+    .status.lose {
+        background: #fed7d7;
+        color: #742a2a;
+    }
+
+    .status.draw {
+        background: #feebc8;
+        color: #744210;
+    }
+
+    .api-info {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        margin-top: 30px;
+    }
+
+    .api-info h3 {
+        color: #333;
+        margin-bottom: 15px;
+    }
+
+    .endpoint {
+        background: white;
+        padding: 10px 15px;
+        margin: 10px 0;
+        border-left: 4px solid #667eea;
+        border-radius: 5px;
+        font-family: 'Courier New', monospace;
+    }
+
+    .method {
+        display: inline-block;
+        padding: 4px 8px;
+        background: #667eea;
+        color: white;
+        border-radius: 4px;
+        margin-right: 10px;
+        font-weight: bold;
+    }
+
+    @media (max-width: 600px) {
+        .game-board {
+            grid-template-columns: repeat(3, 80px);
+        }
+
+        .cell {
+            width: 80px;
+            height: 80px;
+            font-size: 28px;
+        }
+
+        .container {
+            padding: 20px;
+        }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🎮 Крестики-Ноликки</h1>
+
+  <div class="game-section">
+    <div id="status" class="status">
+      Нажмите "Начать новую игру" чтобы начать
+    </div>
+
+    <div class="game-board" id="gameBoard">
+      <!-- Клетки будут созданы JavaScript -->
+    </div>
+
+    <div class="controls">
+      <button id="newGameBtn" onclick="startNewGame()">🔄 Начать новую игру</button>
+      <button id="restartBtn" onclick="restartGame()" disabled>↻ Перезапустить игру</button>
+    </div>
+  </div>
+
+  <div class="api-info">
+    <h3>📡 API Endpoints</h3>
+    <div class="endpoint">
+      <span class="method">POST</span> <code>/api/game/new</code> - Создать новую игру
+    </div>
+    <div class="endpoint">
+      <span class="method">POST</span> <code>/api/game/{id}</code> - Сделать ход
+    </div>
+    <div class="endpoint">
+      <span class="method">GET</span> <code>/api/test</code> - Тестовый endpoint
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentGameId = null;
+  let gameActive = false;
+
+  // Создаем игровое поле
+  function createBoard() {
+      const board = document.getElementById('gameBoard');
+      board.innerHTML = '';
+
+      for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 3; j++) {
+              const cell = document.createElement('div');
+              cell.className = 'cell';
+              cell.dataset.row = i;
+              cell.dataset.col = j;
+              cell.textContent = '';
+              cell.onclick = () => makeMove(i, j);
+              board.appendChild(cell);
+          }
+      }
+  }
+
+  // Начать новую игру
+  async function startNewGame() {
+      try {
+          const response = await fetch('/api/game/new', {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json'
+              }
+          });
+
+          if (!response.ok) {
+              throw new Error('Ошибка при создании игры');
+          }
+
+          const game = await response.json();
+          currentGameId = game.id;
+          gameActive = true;
+
+          updateStatus('Ваш ход! Вы играете за X');
+          updateBoard(game.field);
+          enableBoard(true);
+
+          document.getElementById('newGameBtn').disabled = true;
+          document.getElementById('restartBtn').disabled = false;
+
+      } catch (error) {
+          updateStatus('Ошибка: ' + error.message);
+      }
+  }
+
+  // Сделать ход
+  async function makeMove(row, col) {
+      if (!gameActive || !currentGameId) return;
+
+      // Проверяем что клетка пустая
+      const cell = document.querySelector(`.cell[data-row="${row}"][data-col="${col}"]`);
+      if (cell.textContent !== '') return;
+
+      // Отключаем поле на время обработки
+      enableBoard(false);
+      updateStatus('Ход обрабатывается...');
+
+      try {
+          // Отправляем ход игрока
+          const playerMoveResponse = await fetch(`/api/game/${currentGameId}/move`, {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                  x: row,
+                  y: col,
+                  player: 1
+              })
+          });
+
+          if (!playerMoveResponse.ok) {
+              throw new Error('Ошибка при ходе игрока');
+          }
+
+          const playerGameState = await playerMoveResponse.json();
+          updateBoard(playerGameState.field);
+
+          // Проверяем не закончилась ли игра после хода игрока
+          if (playerGameState.gameOver) {
+              endGame(playerGameState);
+              return;
+          }
+
+          updateStatus('Компьютер думает...');
+
+          // Ждем 1 секунду для реалистичности
+          await new Promise(resolve => setTimeout(resolve, 1000));
+
+          // Получаем ход компьютера
+          const computerMoveResponse = await fetch(`/api/game/${currentGameId}/computer`, {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json'
+              }
+          });
+
+          if (!computerMoveResponse.ok) {
+              throw new Error('Ошибка при ходе компьютера');
+          }
+
+          const computerGameState = await computerMoveResponse.json();
+          updateBoard(computerGameState.field);
+
+          // Проверяем не закончилась ли игра
+          if (computerGameState.gameOver) {
+              endGame(computerGameState);
+          } else {
+              updateStatus('Ваш ход! Вы играете за X');
+              enableBoard(true);
+          }
+
+      } catch (error) {
+          updateStatus('Ошибка: ' + error.message);
+          enableBoard(true);
+      }
+  }
+
+  // Обновить доску
+  function updateBoard(field) {
+      for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 3; j++) {
+              const cell = document.querySelector(`.cell[data-row="${i}"][data-col="${j}"]`);
+              if (field[i][j] === 1) {
+                  cell.textContent = 'X';
+                  cell.className = 'cell x';
+              } else if (field[i][j] === 2) {
+                  cell.textContent = 'O';
+                  cell.className = 'cell o';
+              } else {
+                  cell.textContent = '';
+                  cell.className = 'cell';
+              }
+          }
+      }
+  }
+
+  // Обновить статус
+  function updateStatus(message) {
+      const statusDiv = document.getElementById('status');
+      statusDiv.textContent = message;
+      statusDiv.className = 'status';
+  }
+
+  // Завершить игру
+  function endGame(gameState) {
+      gameActive = false;
+      enableBoard(false);
+
+      const statusDiv = document.getElementById('status');
+      statusDiv.className = 'status';
+
+      if (gameState.winner === 1) {
+          statusDiv.textContent = '🎉 Вы победили!';
+          statusDiv.classList.add('win');
+      } else if (gameState.winner === 2) {
+          statusDiv.textContent = '😞 Компьютер победил';
+          statusDiv.classList.add('lose');
+      } else {
+          statusDiv.textContent = '🤝 Ничья!';
+          statusDiv.classList.add('draw');
+      }
+
+      document.getElementById('newGameBtn').disabled = false;
+  }
+
+  // Включить/отключить доску
+  function enableBoard(enabled) {
+      const cells = document.querySelectorAll('.cell');
+      cells.forEach(cell => {
+          if (enabled && cell.textContent === '') {
+              cell.classList.remove('disabled');
+              cell.style.cursor = 'pointer';
+          } else {
+              cell.classList.add('disabled');
+              cell.style.cursor = 'not-allowed';
+          }
+      });
+  }
+
+  // Перезапустить игру
+  function restartGame() {
+      if (currentGameId) {
+          startNewGame();
+      }
+  }
+
+  // Инициализация
+  document.addEventListener('DOMContentLoaded', () => {
+      createBoard();
+      enableBoard(false);
+  });
+</script>
+</body>
+</html>
