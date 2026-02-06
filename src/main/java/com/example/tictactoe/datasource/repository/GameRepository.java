@@ -1,26 +1,22 @@
 package com.example.tictactoe.datasource.repository;
 
 import com.example.tictactoe.domain.model.CurrentGame;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
-public class GameRepository {
-    private final Map<UUID, CurrentGame> games = new ConcurrentHashMap<>();
+/**
+ * Интерфейс репозитория для работы с играми
+ */
+public interface GameRepository {
 
-    public void save(CurrentGame game) {
-        games.put(game.getId(), game);
-    }
+    //Сохраняет текущую игру
+    CurrentGame save(CurrentGame game);
 
-    public CurrentGame findById(UUID id) {
-        return games.get(id);
-    }
+    // Получает текущую игру по ID
+    CurrentGame findById(UUID id);
 
-    public boolean existsById(UUID id) {
-        return games.containsKey(id);
-    }
-
-    public void delete(UUID id) {
-        games.remove(id);
-    }
+//    //Проверяет существование игры по ID
+    boolean existsById(UUID id);
+//
+//    //Удаляет игру по ID
+    void deleteById(UUID id);
 }

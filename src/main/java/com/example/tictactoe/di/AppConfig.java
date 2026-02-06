@@ -1,8 +1,9 @@
 package com.example.tictactoe.di;
 
+import com.example.tictactoe.datasource.mapper.GameMapper;
 import com.example.tictactoe.datasource.repository.GameRepository;
-import com.example.tictactoe.domain.service.TicTacToeService;
-import com.example.tictactoe.domain.service.TicTacToeServiceImpl;
+import com.example.tictactoe.datasource.repository.GameRepositoryImpl;
+import com.example.tictactoe.domain.service.MinimaxAlgorithm;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -10,7 +11,18 @@ import org.springframework.context.annotation.Configuration;
 public class AppConfig {
 
     @Bean
-    public GameRepository gameRepository() {
-        return new GameRepository();
+    public GameMapper gameMapper() {
+        return new GameMapper();
     }
+
+    @Bean
+    public GameRepository gameRepository(GameMapper gameMapper) {
+        return new GameRepositoryImpl(gameMapper); // Передаем GameMapper
+    }
+
+    @Bean
+    public MinimaxAlgorithm minimaxAlgorithm() {
+        return new MinimaxAlgorithm();
+    }
+
 }
