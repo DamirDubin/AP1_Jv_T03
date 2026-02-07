@@ -4,9 +4,7 @@ import com.example.tictactoe.domain.model.CurrentGame;
 import com.example.tictactoe.domain.model.GameField;
 import com.example.tictactoe.web.model.CurrentGameModel;
 import com.example.tictactoe.web.model.GameFieldModel;
-import org.springframework.stereotype.Component;
 
-@Component
 public class GameWebMapper {
 
     /**

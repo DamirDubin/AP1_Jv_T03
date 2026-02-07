@@ -3,7 +3,6 @@ package com.example.tictactoe.datasource.repository;
 import com.example.tictactoe.datasource.mapper.GameMapper;
 import com.example.tictactoe.datasource.model.GameEntity;
 import com.example.tictactoe.domain.model.CurrentGame;
-import org.springframework.stereotype.Repository;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Реализация репозитория с in-memory хранилищем на основе потокобезопасных коллекций
  */
-@Repository
+
 public class GameRepositoryImpl implements GameRepository {
 
     private final GameMapper mapper;

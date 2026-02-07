@@ -14,9 +14,9 @@ public interface GameRepository {
     // Получает текущую игру по ID
     CurrentGame findById(UUID id);
 
-//    //Проверяет существование игры по ID
+    //Проверяет существование игры по ID
     boolean existsById(UUID id);
-//
-//    //Удаляет игру по ID
+
+    //Удаляет игру по ID
     void deleteById(UUID id);
 }

@@ -70,14 +70,23 @@ async function startNewGame() {
         // Обновляем поле
         updateBoardFromResponse(game);
 
-        if (computerStarted) {
-            statusMessage = 'Компьютер начал игру. Ждите хода...';
-            updateStatus(statusMessage);
-            enableBoard(false); // Отключаем поле пока ходит компьютер
+        const currentPlayer = game.currentPlayer || game.currentPlayer;
 
-            // Если компьютер начал, делаем его ход
-            await computerMove();
+        if (computerStarted) {
+            if (currentPlayer === 1) {
+                // Сейчас ход игрока
+                statusMessage = 'Компьютер начал игру. Теперь ваш ход!';
+                updateStatus(statusMessage);
+                enableBoard(true); // Разрешаем игроку ходить
+            } else {
+                // На всякий случай, если что-то пошло не так
+                statusMessage = 'Компьютер начал игру. Ждите...';
+                updateStatus(statusMessage);
+                enableBoard(false);
+            }
         } else {
+            // Игрок начинает первым
+            statusMessage = 'Ваш ход! Вы играете за X';
             updateStatus(statusMessage);
             enableBoard(true); // Разрешаем игроку ходить сразу
         }

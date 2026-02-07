@@ -24,7 +24,15 @@ public class CurrentGame {
     public void setId(UUID id) { this.id = id; }
 
     public GameField getGameField() { return gameField; }
-    public void setGameField(GameField gameField) { this.gameField = gameField; }
+    public void setGameField(GameField gameField) {
+        if (gameField == null) {
+            throw new IllegalArgumentException("GameField cannot be null");
+        }
+        // Создаем новый GameField на основе переданного
+        GameField newGameField = new GameField(gameField.getSize());
+        newGameField.setField(gameField.getField()); // getField вернет копию, setField сохранит копию
+        this.gameField = newGameField;
+    }
 
     public int getCurrentPlayer() { return currentPlayer; }
     public void setCurrentPlayer(int currentPlayer) { this.currentPlayer = currentPlayer; }

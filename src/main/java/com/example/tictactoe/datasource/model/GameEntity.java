@@ -14,12 +14,12 @@ public class GameEntity {
     // Конструкторы
     public GameEntity() {}
 
-//    public GameEntity(UUID id, int size, int[][] field, int currentPlayer) {
-//        this.id = id;
-//        this.size = size;
-//        this.field = field;
-//        this.currentPlayer = currentPlayer;
-//    }
+    public GameEntity(UUID id, int size, int[][] field, int currentPlayer) {
+        this.id = id;
+        this.size = size;
+        this.field = field;
+        this.currentPlayer = currentPlayer;
+    }
 
     // Геттеры и сеттеры
     public UUID getId() {
@@ -34,11 +34,14 @@ public class GameEntity {
     public void setSize(int size) { this.size = size; }
 
     public int[][] getField() {
-        return field;
+        return deepCopyField(field);
     }
 
     public void setField(int[][] field) {
-        this.field = field;
+        if (field == null) {
+            throw new IllegalArgumentException("Field cannot be null");
+        }
+        this.field = deepCopyField(field);
     }
 
     public int getCurrentPlayer() {
@@ -47,5 +50,20 @@ public class GameEntity {
 
     public void setCurrentPlayer(int currentPlayer) {
         this.currentPlayer = currentPlayer;
+    }
+
+    // Вспомогательный метод для глубокого копирования поля
+    private int[][] deepCopyField(int[][] source) {
+        if (source == null) {
+            return null;
+        }
+
+        int[][] copy = new int[source.length][];
+        for (int i = 0; i < source.length; i++) {
+            if (source[i] != null) {
+                copy[i] = source[i].clone();
+            }
+        }
+        return copy;
     }
 }

@@ -10,11 +10,17 @@ public class GameField {
     }
 
     public int[][] getField() {
-        return field;
+        return deepCopy(field);
     }
 
     public void setField(int[][] field) {
-        this.field = field;
+        if (field == null) {
+            throw new IllegalArgumentException("Field cannot be null");
+        }
+        if (field.length != size || (field.length > 0 && field[0].length != size)) {
+            throw new IllegalArgumentException("Field dimensions must be " + size + "x" + size);
+        }
+        this.field = deepCopy(field);
     }
 
     public int getSize() {
@@ -70,5 +76,23 @@ public class GameField {
             }
         }
         return true;
+    }
+
+    // Метод проверки игры
+    public boolean isGameFinished() {
+        return checkWin(1) || checkWin(2) || isDraw();
+    }
+
+    // Вспомогательный метод для глубокого копирования
+    private int[][] deepCopy(int[][] original) {
+        if (original == null) {
+            return null;
+        }
+
+        int[][] copy = new int[original.length][];
+        for (int i = 0; i < original.length; i++) {
+            copy[i] = original[i].clone();
+        }
+        return copy;
     }
 }

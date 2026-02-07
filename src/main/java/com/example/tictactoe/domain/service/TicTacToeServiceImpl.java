@@ -3,11 +3,11 @@ package com.example.tictactoe.domain.service;
 import com.example.tictactoe.datasource.repository.GameRepository;
 import com.example.tictactoe.domain.model.CurrentGame;
 import com.example.tictactoe.domain.model.GameField;
-import org.springframework.stereotype.Service;
+import com.example.tictactoe.web.dto.GameStatusDto;
+import com.example.tictactoe.web.dto.NewGameDto;
 import java.util.Random;
 import java.util.UUID;
 
-@Service  // Spring аннотация для сервисного слоя
 public class TicTacToeServiceImpl implements TicTacToeService {
 
     private final GameRepository gameRepository;
@@ -41,6 +41,11 @@ public class TicTacToeServiceImpl implements TicTacToeService {
             throw new IllegalArgumentException("Game not found: " + gameId);
         }
 
+        // Проверка на ход компьютера
+        if (game.getCurrentPlayer() != 2) {
+            throw new IllegalArgumentException("It's not computer's turn. Current player: " + game.getCurrentPlayer());
+        }
+
         // Вычисляем лучший ход
         int[] bestMove = getNextMove(gameId);
 
@@ -55,16 +60,16 @@ public class TicTacToeServiceImpl implements TicTacToeService {
         if (game == null) return false;
 
         int[][] currentField = game.getGameField().getField();
+        int currentPlayer = game.getCurrentPlayer();
 
         // Проверяем размеры поля
         if (newField.length != 3 || newField[0].length != 3) {
             return false;
         }
 
-        // Подсчитываем изменения и проверяем их корректность
+        // Подсчитываем изменения
         int changes = 0;
-        int currentPlayerMoves = 0;
-        int newPlayerMoves = 0;
+        int newMoveX = -1, newMoveY = -1;
 
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 3; j++) {
@@ -72,60 +77,45 @@ public class TicTacToeServiceImpl implements TicTacToeService {
                 int newVal = newField[i][j];
 
                 // Проверяем допустимые значения
-                if (newVal != 0 && newVal != 1 && newVal != 2) {
+                if (newVal < 0 || newVal > 2) {
                     return false;
                 }
 
                 // Если есть различие
                 if (current != newVal) {
                     changes++;
+                    newMoveX = i;
+                    newMoveY = j;
 
                     // Проверяем корректность изменения
                     if (current != 0) {
                         // Нельзя менять уже занятую клетку
                         return false;
                     }
-                    if (newVal == 0) {
-                        // Нельзя удалять ход
+
+                    // Проверяем, что новое значение соответствует текущему игроку
+                    if (newVal != currentPlayer) {
                         return false;
                     }
                 }
-
-                // Подсчитываем ходы для проверки очередности
-                if (current == 1 || current == 2) currentPlayerMoves++;
-                if (newVal == 1 || newVal == 2) newPlayerMoves++;
             }
         }
 
-        if (changes > 0) {
-            // Новое поле должно содержать на один ход больше
-            if (newPlayerMoves != currentPlayerMoves + 1) {
-                return false;
-            }
+        // В начале игры поле может быть пустым - это валидно
+        if (changes == 0) {
+            // Проверяем, не пытается ли игрок сделать ход в уже занятую клетку
+            // или отправить такое же поле (что тоже допустимо)
+            return true;
+        }
 
-            // Должно быть ровно одно изменение
-            if (changes != 1) {
-                return false;
-            }
+        // Должно быть ровно одно изменение для корректного хода
+        if (changes != 1) {
+            return false;
+        }
 
-            // Проверяем правильную очередность ходов
-            int nextPlayer = (currentPlayerMoves % 2 == 0) ? 1 : 2;
-
-            // Находим, какой символ был добавлен
-            for (int i = 0; i < 3; i++) {
-                for (int j = 0; j < 3; j++) {
-                    if (currentField[i][j] == 0 && newField[i][j] != 0) {
-                        if (newField[i][j] != nextPlayer) {
-                            return false;
-                        }
-                    }
-                }
-            }
-        } else {
-            // Если изменений нет, поле должно быть идентичным
-            if (newPlayerMoves != currentPlayerMoves) {
-                return false;
-            }
+        // Дополнительная проверка: новый ход должен быть в пустую клетку
+        if (newMoveX != -1 && newMoveY != -1) {
+            return currentField[newMoveX][newMoveY] == 0;
         }
 
         return true;
@@ -137,16 +127,9 @@ public class TicTacToeServiceImpl implements TicTacToeService {
         if (game == null) return true;
 
         GameField field = game.getGameField();
-        int[][] board = field.getField();
 
-        // Проверка на победу игрока (1)
-        if (field.checkWin(1)) return true;
-
-        // Проверка на победу компьютера (2)
-        if (field.checkWin(2)) return true;
-
-        // Проверка на ничью
-        return field.isDraw();
+        // Проверка на победу игрока (1) или компьютера (2) или ничью
+        return field.checkWin(1) || field.checkWin(2) || field.isDraw();
     }
 
     @Override
@@ -174,17 +157,17 @@ public class TicTacToeServiceImpl implements TicTacToeService {
     }
 
     private void makeFirstComputerMove(CurrentGame game) {
-        int x,y;
+        int x = random.nextInt(3);
+        int y = random.nextInt(3);
 
         if (random.nextDouble() < 0.5) {
             x = 1;
             y = 1;
-        } else {
-            x = random.nextInt(3);
-            y = random.nextInt(3);
         }
+
         makeMove(game.getId(), x, y, 2);
     }
+
     @Override
     public CurrentGame makeMove(UUID gameId, int x, int y, int player) {
         CurrentGame game = gameRepository.findById(gameId);
@@ -202,7 +185,7 @@ public class TicTacToeServiceImpl implements TicTacToeService {
         GameField field = game.getGameField();
         int[][] board = field.getField();
 
-        // Проверка что клетка свободна
+        // Проверка, что клетка свободна
         if (board[x][y] != 0) {
             throw new IllegalArgumentException("Cell is already occupied");
         }
@@ -223,5 +206,167 @@ public class TicTacToeServiceImpl implements TicTacToeService {
     @Override
     public CurrentGame getGame(UUID gameId) {
         return gameRepository.findById(gameId);
+    }
+
+    @Override
+    public CurrentGame processUpdatedField(UUID gameId, int[][] newField) {
+        // 1. Получаем текущую игру
+        CurrentGame currentGame = getGame(gameId);
+        if (currentGame == null) {
+            throw new IllegalArgumentException("Game not found: " + gameId);
+        }
+
+        // 2. Валидируем отправленное поле
+        if (!validateField(gameId, newField)) {
+            throw new IllegalArgumentException(
+                    "Некорректное игровое поле: изменены предыдущие ходы или нарушена очередность"
+            );
+        }
+
+        // 3. Находим разницу между текущим полем и отправленным
+        int[][] currentField = currentGame.getGameField().getField();
+
+        // Находим координаты хода пользователя
+        int playerX = -1;
+        int playerY = -1;
+        int player = -1;
+
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                if (currentField[i][j] != newField[i][j]) {
+                    playerX = i;
+                    playerY = j;
+                    player = newField[i][j]; // Определяем, кто сделал ход
+                    break;
+                }
+            }
+            if (playerX != -1) break;
+        }
+
+        // 4. Проверяем, что нашли ход
+        if (playerX == -1 || playerY == -1) {
+            throw new IllegalArgumentException("Не обнаружено изменений в игровом поле");
+        }
+
+        // 5. Проверяем, что ход сделан текущим игроком
+        if (player != currentGame.getCurrentPlayer()) {
+            throw new IllegalArgumentException(
+                    "Неправильная очередность ходов. Сейчас ходит игрок " + currentGame.getCurrentPlayer()
+            );
+        }
+
+        // 6. Выполняем ход игрока и компьютера
+        return makePlayerAndComputerMove(gameId, playerX, playerY, player);
+    }
+
+    @Override
+    public CurrentGame makePlayerAndComputerMove(UUID gameId, int x, int y, int player) {
+        // Выполняем ход игрока
+        CurrentGame afterPlayerMove = makeMove(gameId, x, y, player);
+
+        // Проверяем, окончена ли игра
+        GameField field = afterPlayerMove.getGameField();
+
+        // Проверяем, окончена ли игра
+        if (field.isGameFinished()) {
+            return afterPlayerMove;
+        }
+
+        try {
+            // Если игра продолжается, выполняем ход компьютера
+            return makeComputerMove(gameId);
+        } catch (IllegalArgumentException e) {
+            // Если компьютер не может сделать ход
+            return afterPlayerMove;
+        }
+    }
+
+    @Override
+    public GameStatusDto getGameStatusDto(UUID gameId) {
+        CurrentGame game = gameRepository.findById(gameId);
+        if (game == null) {
+            throw new IllegalArgumentException("Game not found: " + gameId);
+        }
+
+        GameField field = game.getGameField();
+        boolean gameOver = isGameOver(gameId);
+
+        // Определяем победителя и сообщение
+        String status;
+        int winner = 0;
+        String message;
+
+        if (gameOver) {
+            if (field.checkWin(1)) {
+                status = "PLAYER_WIN";
+                winner = 1;
+                message = "Player X wins!";
+            } else if (field.checkWin(2)) {
+                status = "COMPUTER_WIN";
+                winner = 2;
+                message = "Player O wins!";
+            } else {
+                status = "DRAW";
+                message = "It's a draw!";
+            }
+        } else {
+            status = "IN_PROGRESS";
+            message = "Game in progress";
+        }
+
+        // Создаем копию поля для безопасности
+        int[][] fieldCopy = copyField(field.getField());
+
+        return new GameStatusDto(gameId, gameOver, fieldCopy, winner, message, status);
+    }
+
+    @Override
+    public NewGameDto createNewGameDto(boolean computerStarts) {
+        // Создаем игру
+        CurrentGame newGame = new CurrentGame(3);
+
+        if (computerStarts) {
+            newGame.setCurrentPlayer(2);
+        }
+
+        gameRepository.save(newGame);
+
+        if (computerStarts) {
+            makeFirstComputerMove(newGame);
+            // Обновляем игру после хода компьютера
+            newGame = gameRepository.findById(newGame.getId());
+        }
+
+        // Определяем статус игры
+        String status = "IN_PROGRESS";
+        if (newGame.getGameField().checkWin(1)) {
+            status = "PLAYER_WIN";
+        } else if (newGame.getGameField().checkWin(2)) {
+            status = "COMPUTER_WIN";
+        } else if (newGame.getGameField().isDraw()) {
+            status = "DRAW";
+        }
+
+        // Создаем копию поля для безопасности
+        int[][] fieldCopy = copyField(newGame.getGameField().getField());
+
+        return new NewGameDto(
+                newGame.getId(),
+                fieldCopy,
+                newGame.getCurrentPlayer(),
+                status,
+                computerStarts
+        );
+    }
+
+    // Вспомогательный метод для копирования поля
+    private int[][] copyField(int[][] source) {
+        if (source == null) return null;
+
+        int[][] copy = new int[source.length][];
+        for (int i = 0; i < source.length; i++) {
+            copy[i] = source[i].clone();
+        }
+        return copy;
     }
 }

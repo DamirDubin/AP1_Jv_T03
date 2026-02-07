@@ -2,12 +2,12 @@ package com.example.tictactoe.datasource.mapper;
 
 import com.example.tictactoe.datasource.model.GameEntity;
 import com.example.tictactoe.domain.model.CurrentGame;
-import org.springframework.stereotype.Component;
+import com.example.tictactoe.domain.model.GameField;
+
 
 /**
  * Маппер для преобразования между domain и datasource моделями
  */
-@Component
 public class GameMapper {
 
     //Преобразует domain модель CurrentGame в datasource модель GameEntity
@@ -16,10 +16,17 @@ public class GameMapper {
             return null;
         }
 
+        GameField gameField = domainGame.getGameField();
+        if (gameField == null) {
+            throw new IllegalArgumentException("GameField cannot be null");
+        }
+
+        int[][] fieldCopy = gameField.getField();
+
         GameEntity entity = new GameEntity();
         entity.setId(domainGame.getId());
-        entity.setSize(domainGame.getGameField().getSize());
-        entity.setField(domainGame.getGameField().getField());
+        entity.setSize(gameField.getSize());
+        entity.setField(fieldCopy);  // Сеттер сделает еще одну копию
         entity.setCurrentPlayer(domainGame.getCurrentPlayer());
 
         return entity;
@@ -31,25 +38,19 @@ public class GameMapper {
             return null;
         }
 
-        // Создаем игру с правильным размером поля
-        CurrentGame domainGame = new CurrentGame(entity.getSize());
+        // Получаем копию поля через геттер
+        int[][] fieldCopy = entity.getField();
 
-        // Устанавливаем поля
-        domainGame.setId(entity.getId());
-        domainGame.getGameField().setField(entity.getField());
-        domainGame.setCurrentPlayer(entity.getCurrentPlayer());
+        // Создаем GameField с правильным размером
+        GameField gameField = new GameField(entity.getSize());
+        gameField.setField(fieldCopy);
 
-        return domainGame;
-    }
+        // Создаем CurrentGame
+        CurrentGame currentGame = new CurrentGame();
+        currentGame.setId(entity.getId());
+        currentGame.setGameField(gameField);
+        currentGame.setCurrentPlayer(entity.getCurrentPlayer());
 
-    // Копирует поле из одного массива в другой (глубокая копия)
-    private int[][] copyField(int[][] source) {
-        if (source == null) return null;
-
-        int[][] copy = new int[source.length][];
-        for (int i = 0; i < source.length; i++) {
-            copy[i] = source[i].clone();
-        }
-        return copy;
+        return currentGame;
     }
 }

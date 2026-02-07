@@ -1,6 +1,8 @@
 package com.example.tictactoe.domain.service;
 
 import com.example.tictactoe.domain.model.CurrentGame;
+import com.example.tictactoe.web.dto.GameStatusDto;
+import com.example.tictactoe.web.dto.NewGameDto;
 import java.util.UUID;
 
 public interface TicTacToeService {
@@ -21,4 +23,12 @@ public interface TicTacToeService {
 
     CurrentGame makeMove(UUID gameId, int x, int y, int player);
     CurrentGame getGame(UUID gameId);
+
+    // Методы для объединения ходов
+    CurrentGame makePlayerAndComputerMove(UUID gameId, int x, int y, int player);
+    CurrentGame processUpdatedField(UUID gameId, int[][] newField);
+
+    // Методы для DTO
+    GameStatusDto getGameStatusDto(UUID gameId);
+    NewGameDto createNewGameDto(boolean computerStarts);
 }

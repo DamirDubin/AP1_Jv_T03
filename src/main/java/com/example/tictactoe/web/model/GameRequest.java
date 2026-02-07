@@ -3,7 +3,7 @@ package com.example.tictactoe.web.model;
 public class GameRequest {
     private Boolean computerStarts;
 
-    //public GameRequest() {}
+    public GameRequest() {}
 
     // Геттеры и сеттеры
     public Boolean getComputerStarts() { return computerStarts; }
