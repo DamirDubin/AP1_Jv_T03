@@ -7,7 +7,7 @@ curl.exe -X GET "http://localhost:8080/api/health"
 curl.exe -X GET "http://localhost:8080/api/test"
 
 ===== СОЗДАНИЕ ИГРЫ =====
-$gameId = "80c0b855-c6ff-462c-9449-d4c4aeb2744d"
+$gameId = "5dd644a4-5cb1-4837-8974-b9038a6e65fe"
 
 # Случайный первый ход
 curl.exe -X POST "http://localhost:8080/api/game/new" -H "Content-Type: application/json" -d "{}"
@@ -54,7 +54,7 @@ Invoke-RestMethod -Uri "http://localhost:8080/api/game/$gameId/status" -Method G
 curl -X POST "http://localhost:8080/api/game/YOUR_GAME_ID" -H "Content-Type: application/json" -d "{""field"": [[1,0,0],[0,0,0],[0,0,0]]}"
 $body = @{
 field = @(
-@(0, 0, 0),
+@(1, 0, 0),
 @(0, 2, 0),
 @(1, 0, 0)
 )
@@ -69,8 +69,8 @@ curl.exe -X POST "http://localhost:8080/api/game/YOUR_GAME_ID/validate" -H "Cont
 $body = @{
 field = @(
 @(1, 0, 0),
-@(2, 2, 0),
-@(0, 0, 1)
+@(0, 2, 0),
+@(0, 0, 0)
 )
 } | ConvertTo-Json
 
