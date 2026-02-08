@@ -148,8 +148,9 @@ try {
     Write-Host "`n=== VALIDATION TESTS ===" -ForegroundColor Cyan
 
     # Создаем новую игру специально для теста валидации
-    Write-Host "Creating new game for validation tests..." -ForegroundColor Cyan
-    $valGame = Test-Endpoint -Name "Create validation game" -Url "$apiBaseUrl/api/game/new" -Method "POST" -Body '{}'
+    Write-Host "Creating new game for validation tests (computer does NOT start)..." -ForegroundColor Cyan
+    $valGameRequest = @{computerStarts = $false} | ConvertTo-Json
+    $valGame = Test-Endpoint -Name "Create validation game" -Url "$apiBaseUrl/api/game/new" -Method "POST" -Body $valGameRequest
 
     if (-not $valGame) {
         Write-Host "Failed to create validation game, skipping validation tests" -ForegroundColor Red
@@ -260,24 +261,40 @@ try {
     # Test 11: Test the combined move endpoint
     Write-Host "`n=== COMBINED MOVE TEST ===" -ForegroundColor Cyan
     Write-Host "Creating new game for combined move test..." -ForegroundColor Cyan
-    $combinedGame = Test-Endpoint -Name "Create game for combined move" -Url "$apiBaseUrl/api/game/new" -Method "POST" -Body '{}'
+
+    # ЯВНО указываем, что начинает игрок, чтобы избежать хода компьютера
+    $gameRequest = @{computerStarts = $false} | ConvertTo-Json
+    $combinedGame = Test-Endpoint -Name "Create game for combined move" -Url "$apiBaseUrl/api/game/new" -Method "POST" -Body $gameRequest
 
     if ($combinedGame) {
         $combinedGameId = $combinedGame.gameId
         Write-Host "  Game ID: $combinedGameId" -ForegroundColor Cyan
+        Write-Host "  Computer started: $($combinedGame.computerStarts)" -ForegroundColor Cyan
 
-        # First, get current state
+        # Получаем текущее состояние - должно быть пустое поле
         $currentState = Test-Endpoint -Name "Get current state for combined move" -Url "$apiBaseUrl/api/game/$combinedGameId" -Method "GET"
 
         if ($currentState -and $currentState.currentPlayer -eq 1) {
-            # Make a combined move (player move + computer response)
+            # Делаем комбинированный ход
             Write-Host "`nTesting: Combined move (player + computer)" -ForegroundColor Yellow
+
+            # Отправляем поле с ходом игрока
             $combinedMove = @{field = @(@(1,0,0), @(0,0,0), @(0,0,0))} | ConvertTo-Json
             $combinedResult = Test-Endpoint -Name "Combined move" -Url "$apiBaseUrl/api/game/$combinedGameId" -Method "POST" -Body $combinedMove
 
             if ($combinedResult) {
                 Write-Host "  SUCCESS: Combined move completed" -ForegroundColor Green
                 Write-Host "  Current player after combined move: $($combinedResult.currentPlayer)" -ForegroundColor Gray
+
+                # Выводим итоговое поле
+                $finalField = $combinedResult.gameField.field
+                if (-not $finalField) { $finalField = $combinedResult.field }
+                $board = ConvertTo-IntArray -field $finalField
+
+                Write-Host "  Final field:" -ForegroundColor Gray
+                for ($i = 0; $i -lt 3; $i++) {
+                    Write-Host "    $($board[$i] -join ' ')" -ForegroundColor Gray
+                }
             }
         } else {
             Write-Host "  SKIPPED: Not player's turn or could not get game state" -ForegroundColor Yellow
